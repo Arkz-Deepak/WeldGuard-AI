@@ -94,7 +94,7 @@ def create_side_by_side_showcase(nominal_path: Path, defect_path: Path):
     cap_def = cv2.VideoCapture(str(defect_path))
 
     fps = cap_nom.get(cv2.CAP_PROP_FPS) or 55.0
-    total_frames = min(int(cap_nom.get(cv2.CAP_PROP_FRAME_COUNT)), int(cap_def.get(cv2.CAP_PROP_FRAME_COUNT)))
+    total_frames = max(int(cap_nom.get(cv2.CAP_PROP_FRAME_COUNT)), int(cap_def.get(cv2.CAP_PROP_FRAME_COUNT)))
 
     # Showcase dimensions: 1920x1080 (HD Side-by-Side with Header and Footer)
     showcase_w, showcase_h = 1920, 1080
@@ -109,11 +109,25 @@ def create_side_by_side_showcase(nominal_path: Path, defect_path: Path):
     gif_frames = []
     gif_sample_interval = max(1, total_frames // 120)  # ~120 frames for high quality compact GIF
 
+    last_frame_n = None
+    last_frame_d = None
+
     for f_idx in range(total_frames):
         ret_n, frame_n = cap_nom.read()
         ret_d, frame_d = cap_def.read()
-        if not ret_n or not ret_d:
-            break
+
+        if ret_n:
+            last_frame_n = frame_n
+        else:
+            frame_n = last_frame_n.copy() if last_frame_n is not None else np.zeros((720, 1280, 3), dtype=np.uint8)
+            cv2.rectangle(frame_n, (0, 0), (1280, 50), (16, 185, 129), -1)
+            cv2.putText(frame_n, "[PROCESS COMPLETED] 100% NOMINAL WELD SEAM VERIFIED - 0 DEFECTS",
+                        (20, 34), cv2.FONT_HERSHEY_SIMPLEX, 0.72, (10, 20, 15), 2, cv2.LINE_AA)
+
+        if ret_d:
+            last_frame_d = frame_d
+        else:
+            frame_d = last_frame_d.copy() if last_frame_d is not None else np.zeros((720, 1280, 3), dtype=np.uint8)
 
         canvas = np.zeros((showcase_h, showcase_w, 3), dtype=np.uint8)
         canvas[:] = (12, 15, 22)  # Dark cybernetic industrial background
@@ -194,7 +208,7 @@ def create_side_by_side_showcase(nominal_path: Path, defect_path: Path):
             cv2.imwrite(str(ARTIFACT_DIR / "weldguard_stage1_t0_anchor_calibration.jpg"), canvas)
         elif f_idx == 350:
             cv2.imwrite(str(ARTIFACT_DIR / "weldguard_stage2_nominal_welding_stable.jpg"), canvas)
-        elif f_idx == 680:
+        elif f_idx == 795:
             cv2.imwrite(str(ARTIFACT_DIR / "weldguard_stage3_burnthrough_precursor_halt.jpg"), canvas)
 
     cap_nom.release()

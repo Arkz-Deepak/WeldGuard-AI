@@ -332,7 +332,10 @@ class IndustrialSafetyTripEngine:
         if self.is_halted:
             return True, "E_STOP_HALTED", self.stressor_bound
 
-        if instantaneous_defect_score > 0:
+        if instantaneous_defect_score >= 100.0:
+            # Immediate emergency trip for catastrophic physical process failures (e.g. burn-through blowout)
+            self.stressor_level = self.stressor_bound
+        elif instantaneous_defect_score > 0:
             stress_increment = instantaneous_defect_score * 0.28
             self.stressor_level = min(self.stressor_bound, self.stressor_level + stress_increment)
         else:
@@ -1058,7 +1061,7 @@ class RealTimeSurveillanceEngine:
                     if is_warmed_up:
                         # Defect 2: BURN-THROUGH RISK (WPGM)
                         if pool_geom and pool_geom['is_burn_through']:
-                            instantaneous_defect_score = max(instantaneous_defect_score, 40.0)
+                            instantaneous_defect_score = max(instantaneous_defect_score, 100.0)
                             active_defect_name = f"BURN-THROUGH RISK (Width: {pool_geom['width']:.1f}px)"
                             if not alert_dispatched_this_frame:
                                 alert = AlertEvent(
@@ -1524,7 +1527,7 @@ class RealTimeSurveillanceEngine:
                     active_defect_name = ""
 
                     if pool_geom and pool_geom['is_burn_through']:
-                        instantaneous_defect_score = max(instantaneous_defect_score, 45.0)
+                        instantaneous_defect_score = max(instantaneous_defect_score, 100.0)
                         active_defect_name = "BURN THROUGH PRECURSOR"
                     elif pool_geom and pool_geom['is_lack_of_penetration']:
                         instantaneous_defect_score = max(instantaneous_defect_score, 20.0)
