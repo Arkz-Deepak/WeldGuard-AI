@@ -1,0 +1,54 @@
+{
+  "checkpoint": "convlstm_weldguard_v4_kaggle.pth",
+  "videos": [
+    {
+      "video": "panasonic_burn_through_after.mp4",
+      "camera_mode": "fixed",
+      "frames_processed": 700,
+      "max_p_defect": 0.0717,
+      "defect_windows_triggered": 0,
+      "total_windows": 346,
+      "mean_mse": 0.011507
+    },
+    {
+      "video": "panasonic_burn_through_before.mp4",
+      "camera_mode": "fixed",
+      "frames_processed": 850,
+      "max_p_defect": 1.0,
+      "defect_windows_triggered": 53,
+      "total_windows": 421,
+      "mean_mse": 0.019062
+    },
+    {
+      "video": "kml_robotic_inspection.mp4",
+      "camera_mode": "moving_with_torch",
+      "frames_processed": 600,
+      "max_p_defect": 0.0139,
+      "defect_windows_triggered": 0,
+      "total_windows": 296,
+      "mean_mse": 0.006119
+    }
+  ],
+  "annotated_defect_video": "/mnt/01DD0EB96928E7D0/Projects/WeldGuard-AI/output/nn_v4_panasonic_defect_verified.mp4",
+  "defect_session_metrics": {
+    "total_frames": 850,
+    "duration_sec": 15.14,
+    "arc_on_sec": 12.72,
+    "duty_cycle_pct": 84.0,
+    "spatter_burst_events": 280,
+    "pool_destabilization_events": 12,
+    "burn_through_precursors": 0,
+    "lack_of_penetration_events": 3,
+    "humping_events": 0,
+    "arc_flameout_events": 0,
+    "total_alerts_dispatched": 37,
+    "total_glare_reflections_suppressed": 59917,
+    "total_valid_sparks_tracked": 16525,
+    "mean_pool_width_px": 166.1,
+    "is_system_halted": true,
+    "final_stressor_level": 80.0,
+    "safety_estop_trips": 1,
+    "pixel_reduction_pct": 92.3
+  },
+  "plot_path": "/mnt/01DD0EB96928E7D0/Projects/WeldGuard-AI/output/nn_v4_inference_showcase.png"
+}

@@ -875,6 +875,39 @@ class RealTimeSurveillanceEngine:
         self.last_known_arc_centroid = pos
         return True, pos
 
+    def _prepare_neural_frame(
+        self,
+        norm_frame: np.ndarray,
+        x1: int,
+        y1: int,
+        x2: int,
+        y2: int,
+        is_arc_on: bool,
+    ) -> torch.Tensor:
+        """Prepares the exact 128x128 RGB anchor-subtracted tensor matching Kaggle v4 training."""
+        if self.camera_mode_id == 0 and not is_arc_on:
+            crop = norm_frame
+        else:
+            crop = norm_frame[y1:y2, x1:x2]
+            if crop.size == 0:
+                crop = norm_frame
+
+        resized = cv2.resize(crop, (128, 128), interpolation=cv2.INTER_AREA)
+        rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB)
+
+        if not hasattr(self, "_neural_anchor_buf"):
+            self._neural_anchor_buf = []
+            self._neural_anchor_rgb = None
+
+        if len(self._neural_anchor_buf) < 10:
+            self._neural_anchor_buf.append(rgb)
+            if len(self._neural_anchor_buf) == 10:
+                self._neural_anchor_rgb = np.median(np.stack(self._neural_anchor_buf, axis=0), axis=0).astype(np.float32)
+
+        anchor_128 = self._neural_anchor_rgb if self._neural_anchor_rgb is not None else rgb.astype(np.float32)
+        diff = np.abs(rgb.astype(np.float32) - anchor_128) / 255.0
+        return torch.from_numpy(diff).permute(2, 0, 1).float()
+
     def _evaluate_convlstm(self) -> Tuple[float, Optional[np.ndarray], Dict[str, float]]:
         default_probs = {"standby_or_flash": 1.0, "nominal_weld": 0.0, "welding_defect": 0.0}
         if self.model is None or len(self.frame_buffer) < (self.seq_len + 1):
@@ -993,8 +1026,7 @@ class RealTimeSurveillanceEngine:
                     pool_geom = self.pool_analyzer.analyze_pool(raw_roi) if is_arc_on else None
 
                     # Anchor-Referenced Differential Neural Activation Tensor
-                    anchor_crop = self.anchor_engine.anchor_frame[y1:y2, x1:x2] if (self.anchor_engine.is_calibrated and self.anchor_engine.anchor_frame is not None) else roi_frame
-                    tensor_frame, conv_input_crop = self.anchor_engine.extract_differential_neural_input(roi_frame, anchor_crop)
+                    tensor_frame = self._prepare_neural_frame(norm_frame, x1, y1, x2, y2, is_arc_on)
                 else:
                     x1, y1, x2, y2 = 0, 0, orig_w, orig_h
                     spatter_count = 0
@@ -1521,8 +1553,7 @@ class RealTimeSurveillanceEngine:
                         rejected_count = len(rejected_reflections_roi)
 
                         pool_geom = self.pool_analyzer.analyze_pool(raw_roi) if is_arc_on else None
-                        anchor_crop = self.anchor_engine.anchor_frame[y1:y2, x1:x2] if (self.anchor_engine.is_calibrated and self.anchor_engine.anchor_frame is not None) else roi_frame
-                        tensor_frame, conv_input_crop = self.anchor_engine.extract_differential_neural_input(roi_frame, anchor_crop)
+                        tensor_frame = self._prepare_neural_frame(norm_frame, x1, y1, x2, y2, is_arc_on)
                     else:
                         x1, y1, x2, y2 = 0, 0, orig_w, orig_h
                         spatter_count = 0
