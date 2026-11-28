@@ -1,0 +1,68 @@
+{
+  "mse_threshold": 0.05002,
+  "videos": [
+    {
+      "archive": "kml_robotic_640.npz",
+      "camera_mode": "moving_with_torch",
+      "windows_evaluated": 296,
+      "false_positive_rate_pct": 0.0,
+      "defect_recall_pct": null,
+      "max_defect_prob": 0.0141,
+      "mean_mse": 0.005955
+    },
+    {
+      "archive": "manual_fabrication_compact.npz",
+      "camera_mode": "moving_with_torch",
+      "windows_evaluated": 296,
+      "false_positive_rate_pct": 0.34,
+      "defect_recall_pct": null,
+      "max_defect_prob": 0.7948,
+      "mean_mse": 0.013495
+    },
+    {
+      "archive": "panasonic_defect_640.npz",
+      "camera_mode": "fixed",
+      "windows_evaluated": 421,
+      "false_positive_rate_pct": 0.0,
+      "defect_recall_pct": 100.0,
+      "max_defect_prob": 1.0,
+      "mean_mse": 0.018793
+    },
+    {
+      "archive": "panasonic_nominal_640.npz",
+      "camera_mode": "fixed",
+      "windows_evaluated": 346,
+      "false_positive_rate_pct": 0.0,
+      "defect_recall_pct": null,
+      "max_defect_prob": 0.1408,
+      "mean_mse": 0.011602
+    },
+    {
+      "archive": "robot_seam1_compact.npz",
+      "camera_mode": "moving_with_torch",
+      "windows_evaluated": 296,
+      "false_positive_rate_pct": 0.34,
+      "defect_recall_pct": null,
+      "max_defect_prob": 0.7556,
+      "mean_mse": 0.017128
+    },
+    {
+      "archive": "robot_seam2_compact.npz",
+      "camera_mode": "moving_with_torch",
+      "windows_evaluated": 296,
+      "false_positive_rate_pct": 0.0,
+      "defect_recall_pct": null,
+      "max_defect_prob": 0.62,
+      "mean_mse": 0.021607
+    },
+    {
+      "archive": "xiris_hdr_640.npz",
+      "camera_mode": "fixed",
+      "windows_evaluated": 296,
+      "false_positive_rate_pct": 0.0,
+      "defect_recall_pct": null,
+      "max_defect_prob": 0.036,
+      "mean_mse": 0.003814
+    }
+  ]
+}

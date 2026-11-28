@@ -601,13 +601,14 @@ class RealTimeSurveillanceEngine:
         video_source,
         model_path: Optional[str] = None,
         mode: str = "robotic",
+        camera_mode: str = "fixed",
         output_video_path: Optional[str] = None,
         alerts_dir: Optional[str] = None,
         webhook_url: Optional[str] = None,
-        roi_size: int = 400,
+        roi_size: int = 640,
         use_torch_roi: bool = True,
         seq_len: int = 8,
-        convlstm_stride: int = 4,
+        convlstm_stride: int = 2,
         spatter_burst_threshold: int = 25,
         process_type: str = "gmaw",
         stressor_bound: float = 100.0,
@@ -617,6 +618,8 @@ class RealTimeSurveillanceEngine:
     ):
         self.video_source = video_source
         self.mode = mode.lower()
+        self.camera_mode = "moving_with_torch" if camera_mode.lower() in ("moving", "moving_with_torch", "torch") else "fixed"
+        self.camera_mode_id = 1 if self.camera_mode == "moving_with_torch" else 0
         self.process_type = process_type.lower()
         self.roi_size = roi_size
         self.use_torch_roi = use_torch_roi
@@ -735,14 +738,25 @@ class RealTimeSurveillanceEngine:
         }
 
     def _init_convlstm_model(self, model_path: Optional[str]):
+        self.calibrated_mse_mean = 0.015
+        self.calibrated_mse_std = 0.008
+        self.is_camera_conditioned_model = False
         try:
             self.model = SpatiotemporalConvLSTMAutoencoder(in_channels=3, latent_dim=64).to(self.device)
-            ckpt_candidate = model_path or "models/convlstm_best.pth"
+            v4_default = Path("models/convlstm_weldguard_v4_kaggle.pth")
+            ckpt_candidate = model_path or (str(v4_default) if v4_default.exists() else "models/convlstm_best.pth")
             if Path(ckpt_candidate).exists():
-                ckpt = torch.load(ckpt_candidate, map_location=self.device)
+                ckpt = torch.load(ckpt_candidate, map_location=self.device, weights_only=False)
                 state = ckpt['model_state_dict'] if (isinstance(ckpt, dict) and 'model_state_dict' in ckpt) else ckpt
-                self.model.load_state_dict(state)
-                print(f"[SurveillanceEngine] Loaded ConvLSTM weights from: {ckpt_candidate}")
+                self.model.load_state_dict(state, strict=False)
+                if isinstance(ckpt, dict):
+                    self.calibrated_mse_mean = float(ckpt.get('nominal_mse_mean', 0.015))
+                    self.calibrated_mse_std = float(ckpt.get('nominal_mse_std', 0.008))
+                    self.is_camera_conditioned_model = bool(ckpt.get('camera_conditioned', False))
+                print(
+                    f"[SurveillanceEngine] Loaded ConvLSTM weights from: {ckpt_candidate} "
+                    f"(CameraConditioned={self.is_camera_conditioned_model}, CamMode={self.camera_mode})"
+                )
             else:
                 print(f"[SurveillanceEngine] Checkpoint {ckpt_candidate} not found.")
             self.model.eval()
@@ -861,13 +875,20 @@ class RealTimeSurveillanceEngine:
         self.last_known_arc_centroid = pos
         return True, pos
 
-    def _evaluate_convlstm(self) -> Tuple[float, Optional[np.ndarray]]:
+    def _evaluate_convlstm(self) -> Tuple[float, Optional[np.ndarray], Dict[str, float]]:
+        default_probs = {"standby_or_flash": 1.0, "nominal_weld": 0.0, "welding_defect": 0.0}
         if self.model is None or len(self.frame_buffer) < (self.seq_len + 1):
-            return 0.0, None
+            return 0.0, None, default_probs
 
         frames_list = list(self.frame_buffer)
         past_seq = torch.stack(frames_list[:self.seq_len], dim=0).unsqueeze(0).to(self.device)
         target_next = frames_list[self.seq_len].unsqueeze(0).to(self.device)
+
+        if hasattr(self.model, "compute_full_inference") and self.is_camera_conditioned_model:
+            mse, state_probs, heatmap, _ = self.model.compute_full_inference(
+                past_seq, target_next, camera_mode=self.camera_mode_id
+            )
+            return mse, heatmap, state_probs
 
         with torch.no_grad():
             pred_next = self.model(past_seq)
@@ -875,7 +896,7 @@ class RealTimeSurveillanceEngine:
             mse = torch.mean((target_next - pred_next) ** 2).item()
             heatmap = diff.squeeze(0).mean(dim=0).cpu().numpy()
 
-        return mse, heatmap
+        return mse, heatmap, default_probs
 
     def run(self, max_frames: Optional[int] = None, show_display: bool = False):
         print("=" * 80)
@@ -913,6 +934,7 @@ class RealTimeSurveillanceEngine:
         active_alert_message = "PROCESS NOMINAL - WELDING STABLE"
         latest_heatmap = None
         latest_mse = 0.0
+        latest_state_probs = {"standby_or_flash": 1.0, "nominal_weld": 0.0, "welding_defect": 0.0}
 
         try:
             while True:
@@ -1001,9 +1023,10 @@ class RealTimeSurveillanceEngine:
                 self.frame_buffer.append(tensor_frame)
 
                 if (frame_idx % self.convlstm_stride == 0) and len(self.frame_buffer) > self.seq_len:
-                    mse, heatmap = self._evaluate_convlstm()
+                    mse, heatmap, state_probs = self._evaluate_convlstm()
                     latest_mse = mse
                     latest_heatmap = heatmap
+                    latest_state_probs = state_probs
                     if is_arc_on:
                         self.mse_history.append(mse)
 
@@ -1030,12 +1053,13 @@ class RealTimeSurveillanceEngine:
                     else:
                         active_alert_message = "NOMINAL EXECUTION - STABLE"
 
+                    base_thresh = self.calibrated_mse_mean + 3.2 * max(0.003, self.calibrated_mse_std)
                     if len(self.mse_history) >= 20:
                         mu_m = float(np.mean(self.mse_history))
                         sig_m = float(np.std(self.mse_history))
-                        mse_threshold_3sigma = max(0.14, mu_m + 2.8 * sig_m)
+                        mse_threshold_3sigma = max(base_thresh, mu_m + 2.8 * sig_m)
                     else:
-                        mse_threshold_3sigma = 0.16
+                        mse_threshold_3sigma = base_thresh
 
                     # Defect 1: ARC FLAMEOUT (only if active welding was underway and arc extinguished unexpectedly before completing seam)
                     if self.mode == "robotic" and self.arc_was_active_recently and (30 <= self.arc_on_total_frames < 450) and (4 <= self.consecutive_arc_drop_frames <= 15):
@@ -1140,21 +1164,26 @@ class RealTimeSurveillanceEngine:
                                 self.session_metrics['spatter_burst_events'] += 1
                                 alert_dispatched_this_frame = True
 
-                        # Defect 6: CONVLSTM POOL INSTABILITY
-                        if latest_mse > mse_threshold_3sigma:
-                            instantaneous_defect_score = max(instantaneous_defect_score, 30.0)
+                        # Defect 6: CAMERA-CONDITIONED CONVLSTM NEURAL DEFECT & TURBULENCE DETECTION
+                        nn_defect_prob = latest_state_probs.get("welding_defect", 0.0)
+                        nn_standby_prob = latest_state_probs.get("standby_or_flash", 0.0)
+                        nn_triggered = (nn_defect_prob >= 0.65 and nn_standby_prob < 0.40) or (
+                            latest_mse > mse_threshold_3sigma and nn_standby_prob < 0.50
+                        )
+                        if nn_triggered:
+                            instantaneous_defect_score = max(instantaneous_defect_score, 45.0 if nn_defect_prob >= 0.75 else 30.0)
                             if not active_defect_name:
-                                active_defect_name = f"HYDRODYNAMIC TURBULENCE (MSE: {latest_mse:.4f})"
+                                active_defect_name = f"NN CONVLSTM DEFECT (P={nn_defect_prob:.2f}, MSE={latest_mse:.4f})"
                             if not alert_dispatched_this_frame:
                                 alert = AlertEvent(
-                                    alert_id=f"ALT-POOL-{frame_idx}",
+                                    alert_id=f"ALT-NN-{frame_idx}",
                                     timestamp_sec=curr_timestamp,
                                     frame_idx=frame_idx,
                                     severity=AlertSeverity.CRITICAL,
                                     alert_type="weld_pool_instability",
-                                    message=f"Spatiotemporal fluid turbulence detected. ConvLSTM macro prediction error exceeded 2.5-sigma limit ({latest_mse:.5f} > {mse_threshold_3sigma:.5f})",
-                                    metrics={'mse_error': round(latest_mse, 5), 'threshold_3sigma': round(mse_threshold_3sigma, 5)},
-                                    suggested_action="Check robotic travel velocity, torch angle, and root gap variations."
+                                    message=f"Camera-conditioned ConvLSTM ({self.camera_mode}) detected welding defect (P_defect={nn_defect_prob:.2f}, MSE={latest_mse:.5f} vs {mse_threshold_3sigma:.5f})",
+                                    metrics={'nn_defect_prob': round(nn_defect_prob, 3), 'mse_error': round(latest_mse, 5), 'threshold_3sigma': round(mse_threshold_3sigma, 5), 'camera_mode': self.camera_mode},
+                                    suggested_action="Check robotic travel velocity, torch angle, heat input, and root gap variations."
                                 )
                                 self.dispatcher.dispatch(alert, annotated_frame=raw_frame)
                                 self.session_metrics['pool_destabilization_events'] += 1
@@ -1518,13 +1547,19 @@ class RealTimeSurveillanceEngine:
 
                     self.frame_buffer.append(tensor_frame)
                     if (frame_idx % self.convlstm_stride == 0) and len(self.frame_buffer) > self.seq_len:
-                        latest_mse, latest_heatmap = self._evaluate_convlstm()
-                        if latest_mse > 0:
+                        latest_mse, latest_heatmap, latest_state_probs = self._evaluate_convlstm()
+                        if latest_mse > 0 and is_arc_on:
                             self.mse_history.append(latest_mse)
 
                     # Safety Engine Stressor update
                     instantaneous_defect_score = 0.0
                     active_defect_name = ""
+
+                    nn_defect_prob = latest_state_probs.get("welding_defect", 0.0) if 'latest_state_probs' in locals() else 0.0
+                    nn_standby_prob = latest_state_probs.get("standby_or_flash", 0.0) if 'latest_state_probs' in locals() else 1.0
+                    if is_arc_on and nn_defect_prob >= 0.65 and nn_standby_prob < 0.40:
+                        instantaneous_defect_score = max(instantaneous_defect_score, 45.0)
+                        active_defect_name = f"NN CONVLSTM DEFECT (P={nn_defect_prob:.2f})"
 
                     if pool_geom and pool_geom['is_burn_through']:
                         instantaneous_defect_score = max(instantaneous_defect_score, 100.0)
@@ -1631,6 +1666,8 @@ class RealTimeSurveillanceEngine:
                         'reflections_suppressed': rejected_count,
                         'differential_status': self.anchor_engine.process_status,
                         'differential_energy': round(self.anchor_engine.current_delta_energy, 2),
+                        'camera_mode': self.camera_mode,
+                        'nn_defect_prob': round(nn_defect_prob, 3),
                         'alerts_dispatched': len(self.dispatcher.alert_history),
                         'recent_alert_message': active_alert_message
                     }
@@ -1651,16 +1688,17 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="WeldGuard-AI Real-Time Factory Surveillance Engine v3.0")
     parser.add_argument("--video", type=str, default="data/video_20260908_170143.mp4", help="Video source file or device index (e.g. 0)")
     parser.add_argument("--mode", type=str, default="robotic", choices=["robotic", "manual"], help="Surveillance target mode")
+    parser.add_argument("--camera-mode", type=str, default="fixed", choices=["fixed", "moving_with_torch"], help="Camera mounting mode: fixed or moving_with_torch")
     parser.add_argument("--process", type=str, default="gmaw", choices=["gmaw", "gtaw", "smaw", "fcaw", "laser"], help="Welding process type")
-    parser.add_argument("--model", type=str, default="models/convlstm_best.pth", help="Path to trained ConvLSTM weights")
+    parser.add_argument("--model", type=str, default=None, help="Path to trained ConvLSTM weights")
     parser.add_argument("--output-video", type=str, default="data/annotated_surveillance_wpgm.mp4", help="Path to output annotated video")
-    parser.add_argument("--roi-size", type=int, default=400, help="Bounding box size for torch tip ROI")
+    parser.add_argument("--roi-size", type=int, default=640, help="Bounding box size for torch tip ROI")
     parser.add_argument("--no-roi", action="store_true", help="Disable dynamic ROI and run full frame")
     parser.add_argument("--max-frames", type=int, default=None, help="Max frames to process (None for full video)")
     parser.add_argument("--spatter-thresh", type=int, default=25, help="Threshold for spatter burst alert in ROI")
     parser.add_argument("--stressor-bound", type=float, default=100.0, help="Cumulative defect stress threshold before emergency halt")
     parser.add_argument("--no-auto-halt", action="store_true", help="Disable automatic safety shutdown when stress bound is exceeded")
-    parser.add_argument("--convlstm-stride", type=int, default=4, help="Stride for ConvLSTM next-frame inference")
+    parser.add_argument("--convlstm-stride", type=int, default=2, help="Stride for ConvLSTM next-frame inference")
     parser.add_argument("--webhook-url", type=str, default=None, help="Factory MES / SCADA HTTP webhook URL")
     parser.add_argument("--gui", action="store_true", help="Display live OpenCV GUI window")
 
@@ -1670,6 +1708,7 @@ if __name__ == "__main__":
         video_source=args.video,
         model_path=args.model,
         mode=args.mode,
+        camera_mode=args.camera_mode,
         process_type=args.process,
         output_video_path=args.output_video,
         roi_size=args.roi_size,

@@ -242,3 +242,19 @@ def test_t0_ground_truth_anchor_and_photometric_normalization():
     assert diff_resized.shape == (128, 128, 3)
 
 
+def test_camera_conditioned_convlstm_forward_full():
+    """Verify camera_mode conditioning (0=fixed, 1=moving_with_torch) and 3-class state head."""
+    model = SpatiotemporalConvLSTMAutoencoder(in_channels=3, latent_dim=32, num_camera_modes=2, num_states=3)
+    seq = torch.rand(2, 8, 3, 64, 64)
+    cam_modes = torch.tensor([0, 1], dtype=torch.long)
+    pred_next, state_logits = model.forward_full(seq, camera_mode=cam_modes)
+    assert pred_next.shape == (2, 3, 64, 64)
+    assert state_logits.shape == (2, 3)
+
+    mse, state_probs, heatmap, pred_img = model.compute_full_inference(seq[:1], seq[:1, 0], camera_mode=1)
+    assert mse >= 0.0
+    assert set(state_probs.keys()) == {"standby_or_flash", "nominal_weld", "welding_defect"}
+    assert abs(sum(state_probs.values()) - 1.0) < 1e-4
+    assert heatmap.shape == (64, 64)
+
+

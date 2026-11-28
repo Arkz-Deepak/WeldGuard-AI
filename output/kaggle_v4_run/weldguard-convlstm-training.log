@@ -1,0 +1,60 @@
+[{"stream_name":"stdout","time":7.811812537,"data":"======================================================================\n"}
+,{"stream_name":"stdout","time":7.811870625,"data":"WeldGuard-AI v4: Camera-Conditioned Spatiotemporal ConvLSTM Training\n"}
+,{"stream_name":"stdout","time":7.811875511,"data":"Device: cuda\n"}
+,{"stream_name":"stdout","time":7.8539185929999995,"data":"GPU: Tesla T4\n"}
+,{"stream_name":"stdout","time":7.853941215,"data":"======================================================================\n"}
+,{"stream_name":"stdout","time":8.099041835,"data":"Discovered archives (7): ['/kaggle/input/datasets/deepark121/weldguard-welding-telemetry/kml_robotic_640.npz', '/kaggle/input/datasets/deepark121/weldguard-welding-telemetry/manual_fabrication_compact.npz', '/kaggle/input/datasets/deepark121/weldguard-welding-telemetry/panasonic_defect_640.npz', '/kaggle/input/datasets/deepark121/weldguard-welding-telemetry/panasonic_nominal_640.npz', '/kaggle/input/datasets/deepark121/weldguard-welding-telemetry/robot_seam1_compact.npz', '/kaggle/input/datasets/deepark121/weldguard-welding-telemetry/robot_seam2_compact.npz', '/kaggle/input/datasets/deepark121/weldguard-welding-telemetry/xiris_hdr_640.npz']\n"}
+,{"stream_name":"stdout","time":15.156646864,"data":"[Dataset] Indexed 2937 samples across 7 archives | States={0: 289, 1: 1906, 2: 742}\n"}
+,{"stream_name":"stdout","time":33.954156181,"data":"Epoch [01/16] | Train Loss: 0.12505 | Val MSE: 0.01914 | Val State Acc: 78.91% | 13.6s\n"}
+,{"stream_name":"stdout","time":33.971618689,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=78.91%, MSE=0.01914)\n"}
+,{"stream_name":"stdout","time":45.832572044,"data":"Epoch [02/16] | Train Loss: 0.08898 | Val MSE: 0.01873 | Val State Acc: 84.81% | 25.4s\n"}
+,{"stream_name":"stdout","time":45.838934525,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=84.81%, MSE=0.01873)\n"}
+,{"stream_name":"stdout","time":57.848546174,"data":"Epoch [03/16] | Train Loss: 0.07327 | Val MSE: 0.01733 | Val State Acc: 87.30% | 37.5s\n"}
+,{"stream_name":"stdout","time":57.856211888,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=87.30%, MSE=0.01733)\n"}
+,{"stream_name":"stdout","time":70.039125699,"data":"Epoch [04/16] | Train Loss: 0.06432 | Val MSE: 0.01955 | Val State Acc: 88.89% | 49.7s\n"}
+,{"stream_name":"stdout","time":70.045512617,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=88.89%, MSE=0.01955)\n"}
+,{"stream_name":"stdout","time":82.334913913,"data":"Epoch [05/16] | Train Loss: 0.05986 | Val MSE: 0.01637 | Val State Acc: 90.70% | 62.0s\n"}
+,{"stream_name":"stdout","time":82.341923057,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=90.70%, MSE=0.01637)\n"}
+,{"stream_name":"stdout","time":94.731591639,"data":"Epoch [06/16] | Train Loss: 0.05245 | Val MSE: 0.01629 | Val State Acc: 91.84% | 74.3s\n"}
+,{"stream_name":"stdout","time":94.73764696,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=91.84%, MSE=0.01629)\n"}
+,{"stream_name":"stdout","time":107.224895671,"data":"Epoch [07/16] | Train Loss: 0.05030 | Val MSE: 0.01678 | Val State Acc: 91.38% | 86.8s\n"}
+,{"stream_name":"stdout","time":119.746535661,"data":"Epoch [08/16] | Train Loss: 0.04895 | Val MSE: 0.01614 | Val State Acc: 90.93% | 99.4s\n"}
+,{"stream_name":"stdout","time":132.143751774,"data":"Epoch [09/16] | Train Loss: 0.04501 | Val MSE: 0.01573 | Val State Acc: 92.74% | 111.8s\n"}
+,{"stream_name":"stdout","time":132.150974667,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=92.74%, MSE=0.01573)\n"}
+,{"stream_name":"stdout","time":144.402075295,"data":"Epoch [10/16] | Train Loss: 0.04304 | Val MSE: 0.01593 | Val State Acc: 92.97% | 124.0s\n"}
+,{"stream_name":"stdout","time":144.409170511,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=92.97%, MSE=0.01593)\n"}
+,{"stream_name":"stdout","time":156.724348071,"data":"Epoch [11/16] | Train Loss: 0.04183 | Val MSE: 0.01545 | Val State Acc: 93.65% | 136.3s\n"}
+,{"stream_name":"stdout","time":156.730799386,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=93.65%, MSE=0.01545)\n"}
+,{"stream_name":"stdout","time":169.051957817,"data":"Epoch [12/16] | Train Loss: 0.04080 | Val MSE: 0.01537 | Val State Acc: 92.97% | 148.7s\n"}
+,{"stream_name":"stdout","time":181.495732106,"data":"Epoch [13/16] | Train Loss: 0.03893 | Val MSE: 0.01522 | Val State Acc: 92.29% | 161.1s\n"}
+,{"stream_name":"stdout","time":193.93326756,"data":"Epoch [14/16] | Train Loss: 0.03872 | Val MSE: 0.01575 | Val State Acc: 93.42% | 173.5s\n"}
+,{"stream_name":"stdout","time":206.367807982,"data":"Epoch [15/16] | Train Loss: 0.03779 | Val MSE: 0.01540 | Val State Acc: 94.10% | 186.0s\n"}
+,{"stream_name":"stdout","time":206.37439771,"data":"  --\u003e Saved best checkpoint: convlstm_weldguard_v4_kaggle.pth (Acc=94.10%, MSE=0.01540)\n"}
+,{"stream_name":"stdout","time":218.71264838,"data":"Epoch [16/16] | Train Loss: 0.03760 | Val MSE: 0.01539 | Val State Acc: 93.42% | 198.3s\n"}
+,{"stream_name":"stdout","time":219.135438804,"data":"\n"}
+,{"stream_name":"stdout","time":219.135465896,"data":"Training Complete! {\n"}
+,{"stream_name":"stdout","time":219.135472892,"data":"  \"timestamp\": \"2026-11-27 17:13:22\",\n"}
+,{"stream_name":"stdout","time":219.135478941,"data":"  \"device\": \"cuda\",\n"}
+,{"stream_name":"stdout","time":219.135484132,"data":"  \"gpu_name\": \"Tesla T4\",\n"}
+,{"stream_name":"stdout","time":219.135488836,"data":"  \"num_epochs\": 16,\n"}
+,{"stream_name":"stdout","time":219.135493798,"data":"  \"best_val_mse\": 0.015404,\n"}
+,{"stream_name":"stdout","time":219.135498805,"data":"  \"best_val_acc_pct\": 94.1,\n"}
+,{"stream_name":"stdout","time":219.135504491,"data":"  \"nominal_mse_mean\": 0.01401,\n"}
+,{"stream_name":"stdout","time":219.135508959,"data":"  \"nominal_mse_std\": 0.011253,\n"}
+,{"stream_name":"stdout","time":219.135513482,"data":"  \"total_training_time_sec\": 198.75\n"}
+,{"stream_name":"stdout","time":219.135518167,"data":"}\n"}
+,{"stream_name":"stdout","time":220.530109369,"data":"[Eval] kml_robotic_640.npz (cam=moving_with_torch): FPR=0.0%, DefectRecall=None, MaxP_def=0.0141\n"}
+,{"stream_name":"stdout","time":222.005315842,"data":"[Eval] manual_fabrication_compact.npz (cam=moving_with_torch): FPR=0.34%, DefectRecall=None, MaxP_def=0.7948\n"}
+,{"stream_name":"stdout","time":223.995957983,"data":"[Eval] panasonic_defect_640.npz (cam=fixed): FPR=0.0%, DefectRecall=100.0, MaxP_def=1.0\n"}
+,{"stream_name":"stdout","time":225.625267906,"data":"[Eval] panasonic_nominal_640.npz (cam=fixed): FPR=0.0%, DefectRecall=None, MaxP_def=0.1408\n"}
+,{"stream_name":"stdout","time":227.037873631,"data":"[Eval] robot_seam1_compact.npz (cam=moving_with_torch): FPR=0.34%, DefectRecall=None, MaxP_def=0.7556\n"}
+,{"stream_name":"stdout","time":228.453420385,"data":"[Eval] robot_seam2_compact.npz (cam=moving_with_torch): FPR=0.0%, DefectRecall=None, MaxP_def=0.62\n"}
+,{"stream_name":"stdout","time":229.809101234,"data":"[Eval] xiris_hdr_640.npz (cam=fixed): FPR=0.0%, DefectRecall=None, MaxP_def=0.036\n"}
+,{"stream_name":"stdout","time":230.498791138,"data":"[Eval] Saved Kaggle GPU evaluation report \u0026 curves to /kaggle/working\n"}
+,{"stream_name":"stderr","time":235.598191797,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":235.598252976,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":235.838398432,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":235.838428283,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":236.607052419,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":237.563693137,"data":"[NbConvertApp] Writing 392939 bytes to __results__.html\n"}
+]

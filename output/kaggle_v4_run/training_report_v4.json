@@ -1,0 +1,11 @@
+{
+  "timestamp": "2026-11-27 17:13:22",
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "num_epochs": 16,
+  "best_val_mse": 0.015404,
+  "best_val_acc_pct": 94.1,
+  "nominal_mse_mean": 0.01401,
+  "nominal_mse_std": 0.011253,
+  "total_training_time_sec": 198.75
+}
